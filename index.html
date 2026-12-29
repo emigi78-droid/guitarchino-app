@@ -30,6 +30,9 @@
   .card .btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
   .steps { text-align: left; background: #f4f8f2; border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.9; margin-top: 12px; display: none; }
   .steps b { color: #2d5a27; }
+  .card .btn.big { padding: 18px; font-size: 20px; border-radius: 14px; box-shadow: 0 6px 18px rgba(45,90,39,.3); }
+  .card .btn.big:disabled { background: #6b8f66; box-shadow: none; }
+  .link { display: inline-block; margin-top: 18px; font-size: 13px; color: #8a9687; }
   .small { font-size: 12px; color: #8a9687; margin-top: 16px; line-height: 1.6; }
 </style>
 </head>
@@ -39,24 +42,20 @@
 <div id="install">
   <div class="card">
     <img src="icon-192.png" alt="기타치노">
-    <h1>🎸 기타치노 앱</h1>
-    <p>기타치노를 앱으로 설치하면<br><b>홈 화면 아이콘</b>으로 바로 열리고<br><b>주소창 없이 전체 화면</b>으로 악보를 볼 수 있어요.</p>
-    <button class="btn main" id="btnInstall" style="display:none">📲 앱 설치하기</button>
+    <h1>🎸 기타치노</h1>
+    <p>홈 화면에 앱 아이콘을 만들어 드려요.</p>
+    <button class="btn main big" id="btnInstall">📲 앱 설치</button>
     <div class="steps" id="stepsIos">
-      <b>아이폰·아이패드 (사파리)</b><br>
-      ① 아래쪽(또는 위쪽) <b>공유 버튼 ⬆︎</b>을 누르고<br>
-      ② <b>「홈 화면에 추가」</b>를 누른 뒤<br>
-      ③ 오른쪽 위 <b>「추가」</b>를 누르세요.<br>
-      <span style="color:#8a9687">※ 카카오톡·네이버 앱 안에서 열었다면 먼저 「Safari로 열기」를 눌러 주세요.</span>
+      ① 화면 아래 <b>공유 버튼 ⬆︎</b><br>
+      ② <b>「홈 화면에 추가」</b> → <b>「추가」</b>
     </div>
-    <div class="steps" id="stepsAndroid">
-      <b>설치 버튼이 안 보이면 (안드로이드)</b><br>
-      · <b>크롬</b>: 오른쪽 위 <b>⋮ → 「홈 화면에 추가」 또는 「앱 설치」</b><br>
-      · <b>삼성 인터넷</b>: 아래 <b>≡ → 「현재 페이지 추가」 → 「홈 화면」</b><br>
-      <span style="color:#8a9687">※ 카카오톡 안에서 열었다면 오른쪽 위 ⋮ → 「다른 브라우저로 열기」를 먼저 눌러 주세요.</span>
+    <div class="steps" id="stepsChrome">
+      오른쪽 위 <b>⋮</b> → <b>「앱 설치」</b>(또는 「홈 화면에 추가」) → <b>「설치」</b>
     </div>
-    <button class="btn sub" id="btnWeb">설치 없이 지금 열기</button>
-    <div class="small">앱 주소: <b id="myUrl"></b></div>
+    <div class="steps" id="stepsSamsung">
+      아래 <b>≡</b> → <b>「현재 페이지 추가」</b> → <b>「홈 화면」</b>
+    </div>
+    <a href="#" class="link" id="btnWeb">설치 없이 그냥 열기</a>
   </div>
 </div>
 
@@ -79,17 +78,35 @@
   var 앱으로 = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
   var q = new URLSearchParams(location.search);
   var 아이폰 = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  $('myUrl').textContent = location.host + location.pathname;
   $('btnBrowser').href = APP;
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ── 설치 안내 ── */
   var 설치이벤트 = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 설치이벤트 = e; $('btnInstall').style.display = ''; $('stepsAndroid').style.display = 'none'; });
-  window.addEventListener('appinstalled', function () { $('btnInstall').textContent = '✅ 설치됐어요 — 홈 화면의 「기타치노」를 눌러 주세요'; $('btnInstall').disabled = true; });
-  $('btnInstall').onclick = function () { if (!설치이벤트) return; 설치이벤트.prompt(); 설치이벤트.userChoice.finally(function () { 설치이벤트 = null; }); };
-  $('btnWeb').onclick = function () { 시작(); };
+  var ua = navigator.userAgent;
+  var 안드로이드 = /Android/i.test(ua);
+  var 카카오 = /KAKAOTALK/i.test(ua);
+  var 인앱 = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps/i.test(ua);
+  var 삼성 = /SamsungBrowser/i.test(ua);
+  var 크롬 = /Chrome\//.test(ua) && !삼성 && !/EdgA|OPR|Whale|wv\)/.test(ua);
+  var 여기 = location.origin + location.pathname;
+  function 크롬으로() { // 안드로이드: 크롬으로 이 페이지를 다시 엶(크롬이 앱 설치를 제일 잘 해 줌)
+    location.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(여기) + ';end';
+  }
+  function 안내(id) { ['stepsIos', 'stepsChrome', 'stepsSamsung'].forEach(function (k) { $(k).style.display = k === id ? 'block' : 'none'; }); }
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 설치이벤트 = e; 안내(''); });
+  window.addEventListener('appinstalled', function () { 설치이벤트 = null; 안내(''); $('btnInstall').textContent = '✅ 설치 완료! 홈 화면의 「기타치노」를 눌러 주세요'; $('btnInstall').disabled = true; });
+  $('btnInstall').onclick = function () {
+    if (설치이벤트) { 설치이벤트.prompt(); 설치이벤트.userChoice.finally(function () { 설치이벤트 = null; }); return; } // 바로 설치 창
+    if (아이폰) { if (카카오) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(여기); else 안내('stepsIos'); return; }
+    if (안드로이드 && !크롬) { 크롬으로(); setTimeout(function () { if (!document.hidden) 안내(삼성 ? 'stepsSamsung' : 'stepsChrome'); }, 1500); return; }
+    안내('stepsChrome');
+  };
+  $('btnWeb').onclick = function (e) { e.preventDefault(); 시작(); };
+  // 카카오톡 등 앱 안 브라우저는 설치가 안 되니 바로 크롬(아이폰은 사파리)으로 넘김
+  if (!앱으로 && 인앱) { if (안드로이드) 크롬으로(); else if (카카오) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(여기); }
 
   /* ── 기타치노 화면 열기 ── */
   function 시작() {
@@ -107,8 +124,6 @@
   if (앱으로 || q.get('src') === 'app' || q.get('web') === '1') 시작();
   else {
     $('install').style.display = 'flex';
-    if (아이폰) $('stepsIos').style.display = 'block';
-    else setTimeout(function () { if (!설치이벤트) $('stepsAndroid').style.display = 'block'; }, 1500);
   }
 })();
 </script>
