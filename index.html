@@ -43,8 +43,12 @@
   <div class="card">
     <img src="icon-192.png" alt="기타치노">
     <h1>🎸 기타치노</h1>
-    <p>홈 화면에 앱 아이콘을 만들어 드려요.</p>
+    <p id="lead">홈 화면에 앱 아이콘을 만들어 드려요.</p>
     <button class="btn main big" id="btnInstall">📲 앱 설치</button>
+    <button class="btn main big" id="btnOpenApp" style="display:none">▶ 설치된 앱 열기</button>
+    <div class="steps" id="stepsOpen">
+      홈 화면(또는 앱 목록)의 <b>「기타치노」 아이콘</b>을 눌러 주세요.
+    </div>
     <div class="steps" id="stepsIos">
       ① 화면 아래 <b>공유 버튼 ⬆︎</b><br>
       ② <b>「홈 화면에 추가」</b> → <b>「추가」</b>
@@ -56,10 +60,11 @@
       아래 <b>≡</b> → <b>「현재 페이지 추가」</b> → <b>「홈 화면」</b>
     </div>
     <a href="#" class="link" id="btnWeb">설치 없이 그냥 열기</a>
+    <a href="#" class="link" id="btnReinstall" style="display:none;margin-left:14px">다시 설치하기</a>
   </div>
 </div>
 
-<iframe id="app" title="기타치노" allow="microphone; camera; autoplay; fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+<iframe id="app" title="기타치노" allow="microphone; camera; autoplay; fullscreen; clipboard-read; clipboard-write; web-share" allowfullscreen></iframe>
 
 <div id="help">
   <div id="helpText">화면이 열리지 않나요? 인터넷이 느리거나 끊겼을 수 있어요.</div>
@@ -94,10 +99,31 @@
   function 크롬으로() { // 안드로이드: 크롬으로 이 페이지를 다시 엶(크롬이 앱 설치를 제일 잘 해 줌)
     location.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(여기) + ';end';
   }
-  function 안내(id) { ['stepsIos', 'stepsChrome', 'stepsSamsung'].forEach(function (k) { $(k).style.display = k === id ? 'block' : 'none'; }); }
+  function 안내(id) { ['stepsIos', 'stepsChrome', 'stepsSamsung', 'stepsOpen'].forEach(function (k) { $(k).style.display = k === id ? 'block' : 'none'; }); }
 
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 설치이벤트 = e; 안내(''); });
-  window.addEventListener('appinstalled', function () { 설치이벤트 = null; 안내(''); $('btnInstall').textContent = '✅ 설치 완료! 홈 화면의 「기타치노」를 눌러 주세요'; $('btnInstall').disabled = true; });
+  /* ── 이미 설치한 휴대폰 알아보기: 앱으로 한 번이라도 열었거나 설치 완료 기록, 또는 크롬이 알려 줌 ── */
+  function 설치기록(v) { try { if (v === undefined) return localStorage.getItem('gtc_설치됨') === '1'; if (v) localStorage.setItem('gtc_설치됨', '1'); else localStorage.removeItem('gtc_설치됨'); } catch (e) { return false; } }
+  if (앱으로) 설치기록(true);
+  function 설치모드(이미) {
+    $('btnInstall').style.display = 이미 ? 'none' : '';
+    $('btnOpenApp').style.display = 이미 ? '' : 'none';
+    $('btnReinstall').style.display = 이미 ? '' : 'none';
+    $('lead').textContent = 이미 ? '이 휴대폰에는 이미 설치되어 있어요.' : '홈 화면에 앱 아이콘을 만들어 드려요.';
+    안내('');
+  }
+  if (!앱으로) {
+    if (설치기록()) 설치모드(true);
+    if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(function (a) { if (a && a.length) { 설치기록(true); 설치모드(true); } }).catch(function () {});
+  }
+  $('btnOpenApp').onclick = function () {
+    // 안드로이드: 설치된 앱이 이 주소를 맡고 있으면 앱으로 열림. 안 열리면 아이콘 안내.
+    if (안드로이드) location.href = 'intent://' + location.host + location.pathname + '?src=app#Intent;scheme=https;end';
+    setTimeout(function () { if (!document.hidden) 안내('stepsOpen'); }, 안드로이드 ? 1500 : 0);
+  };
+  $('btnReinstall').onclick = function (e) { e.preventDefault(); 설치기록(false); 설치모드(false); };
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 설치이벤트 = e; 설치기록(false); 설치모드(false); }); // 설치 창이 준비됐다 = 아직(또는 지웠음) 설치 안 됨
+  window.addEventListener('appinstalled', function () { 설치이벤트 = null; 설치기록(true); 안내(''); $('btnInstall').textContent = '✅ 설치 완료! 홈 화면의 「기타치노」를 눌러 주세요'; $('btnInstall').disabled = true; });
   $('btnInstall').onclick = function () {
     if (설치이벤트) { 설치이벤트.prompt(); 설치이벤트.userChoice.finally(function () { 설치이벤트 = null; }); return; } // 바로 설치 창
     if (아이폰) { if (카카오) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(여기); else 안내('stepsIos'); return; }
@@ -120,6 +146,15 @@
   $('btnHelpClose').onclick = function () { $('help').style.display = 'none'; };
   window.addEventListener('offline', 끊김);
   window.addEventListener('online', function () { $('help').style.display = 'none'; });
+
+  /* ── 📤 친구에게 앱 공유: 기타치노 화면(구글 샌드박스)이 부탁하면 껍데기가 휴대폰 공유창(카카오톡 등)을 띄움 ── */
+  window.addEventListener('message', function (ev) {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(ev.origin)) return;
+    var d = ev.data || {};
+    if (d.gtc !== 'share' || !navigator.share) return; // 공유창이 없으면 답하지 않음 → 기타치노가 주소 복사로 대신함
+    try { ev.source.postMessage({ gtc: 'shareOk' }, ev.origin); } catch (e) {}
+    navigator.share({ title: '🎸 기타치노', text: '기타치노 기타 악보 앱이에요. 열어서 「📲 앱 설치」를 눌러 주세요!', url: 여기 }).catch(function () {});
+  });
 
   if (앱으로 || q.get('src') === 'app' || q.get('web') === '1') 시작();
   else {
