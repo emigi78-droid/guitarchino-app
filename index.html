@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기타치노 · 기타 악보</title>
+<meta name="theme-color" content="#2d5a27">
+<meta name="description" content="기타치노 기타 악보 앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="기타치노">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #eef4ec; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #1f2a1d; -webkit-tap-highlight-color: transparent; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; display: none; }
+  #help { position: fixed; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60; display: none; background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.22); font-size: 14px; line-height: 1.6; }
+  #help .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+  .btn.main { background: #2d5a27; color: #fff; }
+  .btn.sub { background: #eef4ec; color: #2d5a27; }
+  #install { min-height: 100%; display: none; align-items: center; justify-content: center; padding: 24px 18px; }
+  .card { background: #fff; border-radius: 22px; max-width: 420px; width: 100%; padding: 28px 22px; box-shadow: 0 10px 40px rgba(45,90,39,.14); text-align: center; }
+  .card img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+  .card h1 { font-size: 22px; margin: 16px 0 4px; }
+  .card p { margin: 0 0 18px; color: #5b6b58; font-size: 14px; line-height: 1.7; }
+  .card .btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+  .steps { text-align: left; background: #f4f8f2; border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.9; margin-top: 12px; display: none; }
+  .steps b { color: #2d5a27; }
+  .small { font-size: 12px; color: #8a9687; margin-top: 16px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<!-- 설치 안내(브라우저로 열었을 때) -->
+<div id="install">
+  <div class="card">
+    <img src="icon-192.png" alt="기타치노">
+    <h1>🎸 기타치노 앱</h1>
+    <p>기타치노를 앱으로 설치하면<br><b>홈 화면 아이콘</b>으로 바로 열리고<br><b>주소창 없이 전체 화면</b>으로 악보를 볼 수 있어요.</p>
+    <button class="btn main" id="btnInstall" style="display:none">📲 앱 설치하기</button>
+    <div class="steps" id="stepsIos">
+      <b>아이폰·아이패드 (사파리)</b><br>
+      ① 아래쪽(또는 위쪽) <b>공유 버튼 ⬆︎</b>을 누르고<br>
+      ② <b>「홈 화면에 추가」</b>를 누른 뒤<br>
+      ③ 오른쪽 위 <b>「추가」</b>를 누르세요.<br>
+      <span style="color:#8a9687">※ 카카오톡·네이버 앱 안에서 열었다면 먼저 「Safari로 열기」를 눌러 주세요.</span>
+    </div>
+    <div class="steps" id="stepsAndroid">
+      <b>설치 버튼이 안 보이면 (안드로이드)</b><br>
+      · <b>크롬</b>: 오른쪽 위 <b>⋮ → 「홈 화면에 추가」 또는 「앱 설치」</b><br>
+      · <b>삼성 인터넷</b>: 아래 <b>≡ → 「현재 페이지 추가」 → 「홈 화면」</b><br>
+      <span style="color:#8a9687">※ 카카오톡 안에서 열었다면 오른쪽 위 ⋮ → 「다른 브라우저로 열기」를 먼저 눌러 주세요.</span>
+    </div>
+    <button class="btn sub" id="btnWeb">설치 없이 지금 열기</button>
+    <div class="small">앱 주소: <b id="myUrl"></b></div>
+  </div>
+</div>
+
+<iframe id="app" title="기타치노" allow="microphone; camera; autoplay; fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+
+<div id="help">
+  <div id="helpText">화면이 열리지 않나요? 인터넷이 느리거나 끊겼을 수 있어요.</div>
+  <div class="row">
+    <button class="btn main" id="btnRetry" type="button">🔄 다시 시도</button>
+    <a class="btn sub" id="btnBrowser" target="_blank" rel="noopener">🌐 브라우저에서 열기</a>
+    <button class="btn sub" id="btnHelpClose" type="button">닫기</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // 기타치노 웹앱(Apps Script 기존 배포 ID — 재배포해도 주소 그대로)
+  var APP = 'https://script.google.com/macros/s/AKfycbx57zsyJ192L_f1gGO0AfuMJ1tnrUK1C_787z7XXlJwbH3vbeCphfhIz0zi1Sq4qQ9g/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var 앱으로 = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+  var q = new URLSearchParams(location.search);
+  var 아이폰 = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('myUrl').textContent = location.host + location.pathname;
+  $('btnBrowser').href = APP;
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* ── 설치 안내 ── */
+  var 설치이벤트 = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 설치이벤트 = e; $('btnInstall').style.display = ''; $('stepsAndroid').style.display = 'none'; });
+  window.addEventListener('appinstalled', function () { $('btnInstall').textContent = '✅ 설치됐어요 — 홈 화면의 「기타치노」를 눌러 주세요'; $('btnInstall').disabled = true; });
+  $('btnInstall').onclick = function () { if (!설치이벤트) return; 설치이벤트.prompt(); 설치이벤트.userChoice.finally(function () { 설치이벤트 = null; }); };
+  $('btnWeb').onclick = function () { 시작(); };
+
+  /* ── 기타치노 화면 열기 ── */
+  function 시작() {
+    $('install').style.display = 'none';
+    $('app').style.display = 'block';
+    if (!$('app').src) $('app').src = APP;
+    if (!navigator.onLine) 끊김();
+  }
+  function 끊김() { $('helpText').textContent = '📶 인터넷 연결이 끊겼어요. 연결되면 「다시 시도」를 눌러 주세요.'; $('help').style.display = 'block'; }
+  $('btnRetry').onclick = function () { $('help').style.display = 'none'; $('app').src = APP; };
+  $('btnHelpClose').onclick = function () { $('help').style.display = 'none'; };
+  window.addEventListener('offline', 끊김);
+  window.addEventListener('online', function () { $('help').style.display = 'none'; });
+
+  if (앱으로 || q.get('src') === 'app' || q.get('web') === '1') 시작();
+  else {
+    $('install').style.display = 'flex';
+    if (아이폰) $('stepsIos').style.display = 'block';
+    else setTimeout(function () { if (!설치이벤트) $('stepsAndroid').style.display = 'block'; }, 1500);
+  }
+})();
+</script>
+</body>
+</html>
